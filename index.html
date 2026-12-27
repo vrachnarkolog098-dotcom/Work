@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+  <title>Учёт смен</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2845;
+      --border: #263554;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    svg { width: 18px; height: 18px; flex-shrink: 0; max-width: 100%; display: block; }
+    .hidden:not(nav) { display: none !important; }
+    .app { max-width: 960px; margin: 0 auto; padding: 16px 16px 96px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand-icon svg { width: 22px; height: 22px; }
+    h1 { font-size: 1.2rem; font-weight: 700; }
+    .sub { font-size: 0.82rem; color: var(--muted); }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .status-pill {
+      font-size: 0.78rem; padding: 5px 10px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .status-pill.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.4); }
+    .status-pill.err { color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+    .seg {
+      display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 3px; gap: 2px;
+    }
+    .seg button {
+      background: transparent; border: none; color: var(--muted);
+      padding: 6px 10px; border-radius: 7px; font-size: 0.85rem; cursor: pointer; font-weight: 600;
+    }
+    .seg button.active { background: var(--accent); color: #0b1120; }
+    .tabs {
+      display: flex; gap: 6px; margin-bottom: 18px; overflow-x: auto; padding-bottom: 2px;
+    }
+    .tab-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 9px 14px; border-radius: 10px; cursor: pointer; font-size: 0.9rem; font-weight: 600;
+      white-space: nowrap;
+    }
+    .tab-btn.active { background: var(--surface-2); color: var(--text); border-color: var(--accent); }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+    }
+    .card h2 { font-size: 1rem; margin-bottom: 12px; font-weight: 700; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .stat {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .stat-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .stat-val { font-size: 1.25rem; font-weight: 700; }
+    .stat-note { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px; padding: 10px 12px;
+      font-size: 16px !important; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 11px; border-radius: 8px; font-size: 0.85rem; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      background: var(--accent); color: #0b1120; border: none; border-radius: 10px;
+      padding: 10px 16px; font-size: 0.92rem; font-weight: 700; cursor: pointer;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn-sec {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    }
+    .btn-sec:hover { border-color: var(--accent); background: var(--surface-2); }
+    .btn-err { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .btn-err:hover { background: rgba(239, 68, 68, 0.28); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .shift-item {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-bottom: 10px;
+    }
+    .badge {
+      display: inline-block; font-size: 0.74rem; padding: 2px 8px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent); font-weight: 600;
+    }
+    .badge-ok { background: rgba(34, 197, 94, 0.14); color: #86efac; }
+    .check-row { display: flex; align-items: center; gap: 8px; margin: 12px 0; cursor: pointer; }
+    .check-row input { width: auto; }
+    .preview-box {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.9rem;
+    }
+    .acc-row {
+      display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 8px;
+      align-items: end; margin-bottom: 10px;
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+      background: #1e293b; color: var(--text); border: 1px solid var(--border);
+      padding: 10px 16px; border-radius: 10px; font-size: 0.9rem; z-index: 1000;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+    .toast.error { border-color: var(--err); color: #fca5a5; }
+    .toast.ok { border-color: var(--ok); color: #86efac; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999;
+    }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; width: 100%; max-width: 380px;
+    }
+    @media (max-width: 680px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .acc-row { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2" stroke-linecap="round"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>Учёт смен</h1>
+          <div class="sub">Ставка: <span id="hdr-rate">150</span> ₴/ч</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <span id="save-status" class="status-pill ok">Автосохранение</span>
+        <div class="seg" id="currency-switch">
+          <button type="button" data-cur="UAH" class="active">₴</button>
+          <button type="button" data-cur="USD">$</button>
+          <button type="button" data-cur="EUR">€</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="dash">Обзор</button>
+      <button type="button" class="tab-btn" data-tab="add">Новая смена</button>
+      <button type="button" class="tab-btn" data-tab="history">История</button>
+      <button type="button" class="tab-btn" data-tab="settings">Счета и данные</button>
+    </div>
+
+    <section id="tab-dash">
+      <div class="card">
+        <div class="row" style="margin-bottom:12px;">
+          <h2 style="margin:0;">Сводка</h2>
+          <div class="seg" id="period-switch">
+            <button type="button" data-p="payout" class="active">Цикл</button>
+            <button type="button" data-p="week">7 дн</button>
+            <button type="button" data-p="month">Месяц</button>
+            <button type="button" data-p="all">Всё</button>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="stat">
+            <div class="stat-label">Заработано</div>
+            <div class="stat-val" id="kpi-total">0 ₴</div>
+            <div class="stat-note" id="kpi-hours">0 ч · 0 смен</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Реальный доход / ч</div>
+            <div class="stat-val" id="kpi-eff">—</div>
+            <div class="stat-note">Итого / часы (с бонусами и штрафами)</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Бонусы − штрафы</div>
+            <div class="stat-val" id="kpi-adj">0 ₴</div>
+            <div class="stat-note">Чистая корректировка</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" id="payout-cards"></div>
+
+      <div class="card">
+        <h2>Счета и копилки</h2>
+        <div id="account-balances" class="grid-2"></div>
+      </div>
+    </section>
+
+    <section id="tab-add" class="hidden">
+      <div class="card">
+        <h2>Добавить смену</h2>
+        <form id="shift-form">
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div>
+              <label for="shift-date">Дата</label>
+              <input type="date" id="shift-date" required>
+            </div>
+            <div>
+              <label for="shift-hours">Отработанные часы (только целые)</label>
+              <input type="number" id="shift-hours" min="1" step="1" inputmode="numeric" placeholder="9" required>
+              <div class="chips">
+                <button type="button" class="chip" data-h="6">6 ч</button>
+                <button type="button" class="chip" data-h="7">7 ч</button>
+                <button type="button" class="chip" data-h="8">8 ч</button>
+                <button type="button" class="chip" data-h="9">9 ч</button>
+                <button type="button" class="chip" data-h="10">10 ч</button>
+                <button type="button" class="chip" data-h="12">12 ч</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div>
+              <label for="shift-bonus">Бонус (₴)</label>
+              <input type="number" id="shift-bonus" min="0" step="1" inputmode="numeric" placeholder="0">
+            </div>
+            <div>
+              <label for="shift-fine">Штраф (₴)</label>
+              <input type="number" id="shift-fine" min="0" step="1" inputmode="numeric" placeholder="0">
+            </div>
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label for="shift-note">Заметка</label>
+            <input type="text" id="shift-note" maxlength="500" placeholder="Комментарий к смене">
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" id="shift-distribute" checked>
+            <span>Распределить по счетам (проценты)</span>
+          </label>
+
+          <div class="preview-box" id="shift-preview">Введите часы для расчёта.</div>
+          <button type="submit" class="btn" style="width:100%;">Сохранить смену</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="tab-history" class="hidden">
+      <div class="card">
+        <div class="row" style="margin-bottom:12px;">
+          <h2 style="margin:0;">История смен</h2>
+          <span class="sub" id="history-count">0 смен</span>
+        </div>
+        <div id="history-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-settings" class="hidden">
+      <div class="card">
+        <h2>Ставка и курсы валют</h2>
+        <div class="grid-3">
+          <div>
+            <label for="set-rate">Ставка (₴/ч)</label>
+            <input type="number" id="set-rate" min="1" step="1" inputmode="numeric">
+          </div>
+          <div>
+            <label for="set-usd">Курс USD (₴)</label>
+            <input type="number" id="set-usd" min="0.01" step="0.01" inputmode="decimal">
+          </div>
+          <div>
+            <label for="set-eur">Курс EUR (₴)</label>
+            <input type="number" id="set-eur" min="0.01" step="0.01" inputmode="decimal">
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <button type="button" class="btn" id="btn-save-rates">Сохранить ставку и курс</button>
+        </div>
+        <div class="sub" style="margin-top:8px;">Новые смены используют новую ставку; старые смены сохраняют свою ставку.</div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <h2 style="margin:0;">Счета-копилки</h2>
+          <span class="sub" id="pct-sum-label">Сумма: 100%</span>
+        </div>
+        <div id="accounts-editor"></div>
+        <div class="row" style="margin-top:10px;">
+          <button type="button" class="btn btn-sec" id="btn-add-acc">+ Добавить счёт</button>
+          <button type="button" class="btn" id="btn-save-accs">Сохранить счета</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Ручная операция</h2>
+        <div class="grid-3">
+          <div>
+            <label for="adj-acc">Счёт</label>
+            <select id="adj-acc"></select>
+          </div>
+          <div>
+            <label for="adj-amount">Сумма (₴, можно с минусом)</label>
+            <input type="number" id="adj-amount" step="1" placeholder="500 или -200">
+          </div>
+          <div>
+            <label for="adj-note">Комментарий</label>
+            <input type="text" id="adj-note" maxlength="200" placeholder="Пополнение / трата">
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <button type="button" class="btn btn-sec" id="btn-add-adj">Провести операцию</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Резервное копирование (JSON / CSV)</h2>
+        <div class="row" style="justify-content:flex-start;">
+          <button type="button" class="btn btn-sec" id="btn-exp-json">Экспорт JSON</button>
+          <button type="button" class="btn btn-sec" id="btn-exp-csv">Экспорт CSV</button>
+          <label class="btn btn-sec" style="margin:0;">
+            Импорт JSON
+            <input type="file" id="imp-json" accept=".json,application/json" style="display:none;">
+          </label>
+          <button type="button" class="btn btn-err" id="btn-reset">Сбросить всё</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="modal-bg" class="modal-bg hidden">
+    <div class="modal">
+      <h2 id="modal-title" style="margin-bottom:8px;">Подтвердите</h2>
+      <p id="modal-text" class="sub" style="margin-bottom:14px; font-size:0.9rem;"></p>
+      <div class="row" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-sec" id="modal-cancel">Отмена</button>
+        <button type="button" class="btn btn-err" id="modal-ok">Да</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'work_tracker_v2';
+    const DRAFT_KEY = 'work_tracker_draft';
+
+    const defaultState = {
+      rate: 150,
+      fx: { USD: 41.5, EUR: 45.0 },
+      displayCurrency: 'UAH',
+      period: 'payout',
+      accounts: [
+        { id: 'save18', name: 'Накопления к 18', percent: 50, goal: 0, balanceAdjust: 0 },
+        { id: 'main', name: 'Основной', percent: 50, goal: 0, balanceAdjust: 0 }
+      ],
+      shifts: [],
+      ops: []
+    };
+
+    function num(v, d = 0) { const n = Number(v); return Number.isFinite(n) ? n : d; }
+    function validId(v) { return /^[\w-]{1,64}$/.test(String(v)); }
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function split(total, entries) {
+      const sum = entries.reduce((a, [, w]) => a + w, 0);
+      if (sum <= 0) return {};
+      const abs = Math.abs(total), sign = Math.sign(total);
+      const parts = entries.map(([id, w]) => {
+        const x = abs * w / sum;
+        return { id, n: Math.floor(x), r: x % 1 };
+      });
+      let left = abs - parts.reduce((a, p) => a + p.n, 0);
+      [...parts].sort((a, b) => b.r - a.r).forEach(p => { if (left-- > 0) p.n++; });
+      return Object.fromEntries(parts.map(p => [p.id, sign * p.n]));
+    }
+    function effectiveHourly(total, hours) {
+      const h = num(hours);
+      return h > 0 ? Math.round(num(total) / h) : null;
+    }
+    function getPayoutInfo(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      let payY = y, payM = m, payD = 25, label = '';
+      if (d >= 26) {
+        payM += 1;
+        if (payM > 12) { payM = 1; payY += 1; }
+        payD = 25;
+      } else if (d <= 15) {
+        payD = 25;
+      } else {
+        payM += 1;
+        if (payM > 12) { payM = 1; payY += 1; }
+        payD = 15;
+      }
+      const key = `${payY}-${String(payM).padStart(2, '0')}-${String(payD).padStart(2, '0')}`;
+      label = `${String(payD).padStart(2, '0')}.${String(payM).padStart(2, '0')}.${payY}`;
+      return { key, label, payD };
+    }
+    function normalize(data) {
+      if (!data || !Array.isArray(data.shifts)) throw new Error('Неверный формат');
+      const def = structuredClone(defaultState);
+      const accounts = (Array.isArray(data.accounts) ? data.accounts : def.accounts).map(a => {
+        if (!validId(a.id)) throw new Error('Неверный id счёта');
+        return {
+          id: String(a.id),
+          name: String(a.name || 'Счёт').slice(0, 60),
+          percent: Math.max(0, num(a.percent)),
+          goal: Math.max(0, num(a.goal)),
+          balanceAdjust: num(a.balanceAdjust)
+        };
+      });
+      const shifts = data.shifts.map((s, i) => {
+        if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s.date)) throw new Error('Битая смена ' + (i + 1));
+        const hours = num(s.hours);
+        const rate = num(s.rate) || (hours ? num(s.base) / hours : 0);
+        const base = num(s.base, Math.round(hours * rate));
+        const bonus = num(s.bonus), fine = num(s.fine);
+        const total = Math.round(base + bonus - fine);
+        let distributions = Object.fromEntries(
+          Object.entries(s.distributions || {}).map(([k, v]) => [k, num(v)])
+        );
+        if (total !== num(s.total, total)) {
+          distributions = split(total, Object.entries(distributions).map(([k, v]) => [k, Math.abs(v)]));
+        }
+        return {
+          id: validId(s.id) ? String(s.id) : 'sh_' + Date.now() + '_' + i,
+          date: s.date, hours, rate, base, bonus, fine, total,
+          note: String(s.note || '').slice(0, 500),
+          distributions
+        };
+      }).sort((a, b) => b.date.localeCompare(a.date));
+      const pos = (v, d) => num(v) > 0 ? num(v) : d;
+      return {
+        rate: pos(data.rate, def.rate),
+        fx: { USD: pos(data.fx?.USD, def.fx.USD), EUR: pos(data.fx?.EUR, def.fx.EUR) },
+        displayCurrency: ['UAH', 'USD', 'EUR'].includes(data.displayCurrency) ? data.displayCurrency : 'UAH',
+        period: ['payout', 'week', 'month', 'all'].includes(data.period) ? data.period : 'payout',
+        accounts, shifts,
+        ops: Array.isArray(data.ops) ? data.ops : []
+      };
+    }
+
+    let storageLocked = false, loadFailed = false, modalCb = null;
+    function loadState() {
+      let raw = null;
+      try {
+        raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? normalize(JSON.parse(raw)) : structuredClone(defaultState);
+      } catch {
+        loadFailed = true;
+        try {
+          if (raw) localStorage.setItem(STORAGE_KEY + '_broken', raw);
+          else storageLocked = true;
+        } catch { storageLocked = true; }
+        return structuredClone(defaultState);
+      }
+    }
+    let state = loadState();
+
+    function updateStatus(msg, cls = 'ok') {
+      const el = document.getElementById('save-status');
+      el.textContent = msg;
+      el.className = 'status-pill ' + cls;
+    }
+    function saveState() {
+      try {
+        if (storageLocked) throw new Error('locked');
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const t = new Date().toLocaleTimeString('ru-RU');
+        updateStatus('Сохранено: ' + t, 'ok');
+        return true;
+      } catch {
+        updateStatus('Ошибка записи', 'err');
+        showToast('Не удалось сохранить данные', 'error');
+        return false;
+      }
+    }
+    function fmtMoney(uah) {
+      const cur = state.displayCurrency;
+      if (cur === 'USD') return `${(uah / state.fx.USD).toFixed(2)} $`;
+      if (cur === 'EUR') return `${(uah / state.fx.EUR).toFixed(2)} €`;
+      return `${Math.round(uah).toLocaleString('ru-RU')} ₴`;
+    }
+    function fmtFX(uah) { return fmtMoney(uah); }
+
+    let toastTimer;
+    function showToast(msg, type = 'ok') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast ' + type;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+    function openConfirm(title, text, cb) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-text').textContent = text;
+      modalCb = cb;
+      document.getElementById('modal-bg').classList.remove('hidden');
+    }
+
+    function computeBalances() {
+      const map = Object.fromEntries(state.accounts.map(a => [a.id, num(a.balanceAdjust)]));
+      state.shifts.forEach(s => {
+        Object.entries(s.distributions || {}).forEach(([k, v]) => {
+          if (k in map) map[k] += num(v);
+        });
+      });
+      return map;
+    }
+    function filterShifts() {
+      const p = state.period;
+      if (p === 'all') return state.shifts;
+      const now = todayISO();
+      if (p === 'payout') {
+        const curKey = getPayoutInfo(now).key;
+        return state.shifts.filter(s => getPayoutInfo(s.date).key === curKey);
+      }
+      const d = new Date();
+      if (p === 'week') {
+        d.setDate(d.getDate() - 6);
+        const cut = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        return state.shifts.filter(s => s.date >= cut);
+      }
+      const ym = now.slice(0, 7);
+      return state.shifts.filter(s => s.date.startsWith(ym));
+    }
+
+    function renderDashboard() {
+      document.getElementById('hdr-rate').textContent = Math.round(state.rate);
+      document.querySelectorAll('#currency-switch button').forEach(b =>
+        b.classList.toggle('active', b.dataset.cur === state.displayCurrency));
+      document.querySelectorAll('#period-switch button').forEach(b =>
+        b.classList.toggle('active', b.dataset.p === state.period));
+
+      const list = filterShifts();
+      const total = list.reduce((a, s) => a + s.total, 0);
+      const hours = list.reduce((a, s) => a + s.hours, 0);
+      const adj = list.reduce((a, s) => a + (s.bonus - s.fine), 0);
+      const eff = effectiveHourly(total, hours);
+
+      document.getElementById('kpi-total').textContent = fmtFX(total);
+      document.getElementById('kpi-hours').textContent = `${hours} ч · ${list.length} смен`;
+      document.getElementById('kpi-eff').textContent = eff !== null ? `≈ ${fmtFX(eff)}/ч` : '—';
+      document.getElementById('kpi-adj').textContent = (adj >= 0 ? '+' : '') + fmtFX(adj);
+
+      const groups = {};
+      state.shifts.forEach(s => {
+        const info = getPayoutInfo(s.date);
+        if (!groups[info.key]) groups[info.key] = { ...info, total: 0, hours: 0, count: 0 };
+        groups[info.key].total += s.total;
+        groups[info.key].hours += s.hours;
+        groups[info.key].count += 1;
+      });
+      const upcoming = Object.values(groups).sort((a, b) => b.key.localeCompare(a.key)).slice(0, 2);
+      const pBox = document.getElementById('payout-cards');
+      pBox.innerHTML = upcoming.length ? upcoming.map(g => {
+        const ge = effectiveHourly(g.total, g.hours);
+        return `<div class="card" style="margin-bottom:0;">
+          <div class="stat-label">Выплата ${esc(g.label)}</div>
+          <div class="stat-val">${esc(fmtFX(g.total))}</div>
+          <div class="stat-note">${g.hours} ч · ${g.count} смен · Реально: ${ge !== null ? esc('≈ ' + fmtFX(ge) + '/ч') : '—'}</div>
+        </div>`;
+      }).join('') : `<div class="card" style="grid-column:1/-1;margin-bottom:0;"><div class="sub">Пока нет смен для расчёта выплат (26–15 → 25-е, 16–25 → 15-е).</div></div>`;
+
+      const balances = computeBalances();
+      document.getElementById('account-balances').innerHTML = state.accounts.map(a => `
+        <div class="stat">
+          <div class="row">
+            <span class="stat-label" style="margin:0;">${esc(a.name)}</span>
+            <span class="badge">${num(a.percent)}%</span>
+          </div>
+          <div class="stat-val" style="margin-top:4px;">${esc(fmtFX(balances[a.id] || 0))}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderHistory() {
+      const box = document.getElementById('history-list');
+      document.getElementById('history-count').textContent = `${state.shifts.length} смен`;
+      if (!state.shifts.length) {
+        box.innerHTML = '<div class="sub">История пуста. Добавь первую смену.</div>';
+        return;
+      }
+      box.innerHTML = state.shifts.map(s => {
+        const eff = effectiveHourly(s.total, s.hours);
+        return `<div class="shift-item">
+          <div class="row">
+            <div>
+              <strong>${esc(s.date)}</strong>
+              <span class="badge">${s.hours} ч</span>
+              <span class="badge badge-ok">≈ ${eff !== null ? esc(fmtFX(eff) + '/ч') : '—'}</span>
+            </div>
+            <div class="row">
+              <strong>${esc(fmtFX(s.total))}</strong>
+              <button type="button" class="btn btn-err" style="padding:5px 9px;font-size:0.78rem;" data-del="${esc(s.id)}">Удалить</button>
+            </div>
+          </div>
+          <div class="sub" style="margin-top:4px;">
+            Ставка: ${num(s.rate)} ₴/ч · База: ${num(s.base)} ₴
+            ${s.bonus ? ` · Бонус: +${num(s.bonus)} ₴` : ''}
+            ${s.fine ? ` · Штраф: -${num(s.fine)} ₴` : ''}
+            ${s.note ? ` · ${esc(s.note)}` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderSettings() {
+      document.getElementById('set-rate').value = state.rate;
+      document.getElementById('set-usd').value = state.fx.USD;
+      document.getElementById('set-eur').value = state.fx.EUR;
+      const pctSum = state.accounts.reduce((a, x) => a + num(x.percent), 0);
+      document.getElementById('pct-sum-label').textContent = `Сумма: ${Math.round(pctSum * 100) / 100}%`;
+      document.getElementById('accounts-editor').innerHTML = state.accounts.map((a, i) => `
+        <div class="acc-row">
+          <div>
+            <label>Название</label>
+            <input type="text" data-acc-i="${i}" data-f="name" value="${esc(a.name)}" maxlength="60">
+          </div>
+          <div>
+            <label>%</label>
+            <input type="number" data-acc-i="${i}" data-f="percent" value="${num(a.percent)}" min="0" step="0.01">
+          </div>
+          <div>
+            <label>Цель (₴)</label>
+            <input type="number" data-acc-i="${i}" data-f="goal" value="${num(a.goal)}" min="0" step="1">
+          </div>
+          <button type="button" class="btn btn-err acc-del" data-id="${esc(a.id)}" style="padding:10px;">×</button>
+        </div>
+      `).join('');
+      document.getElementById('adj-acc').innerHTML = state.accounts.map(a =>
+        `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+    }
+
+    function updatePreview() {
+      const h = Math.round(num(document.getElementById('shift-hours').value));
+      const bonus = num(document.getElementById('shift-bonus').value);
+      const fine = num(document.getElementById('shift-fine').value);
+      const box = document.getElementById('shift-preview');
+      if (h <= 0) { box.textContent = 'Введите часы для расчёта.'; return; }
+      const base = Math.round(h * state.rate);
+      const total = Math.round(base + bonus - fine);
+      const eff = effectiveHourly(total, h);
+      box.textContent = `Итого: ${fmtFX(total)} · Реально: ≈ ${fmtFX(eff)}/ч (ставка ${state.rate} ₴/ч)`;
+    }
+
+    function saveDraft() {
+      try {
+        if (storageLocked) return;
+        const draft = {
+          date: document.getElementById('shift-date').value,
+          hours: document.getElementById('shift-hours').value,
+          bonus: document.getElementById('shift-bonus').value,
+          fine: document.getElementById('shift-fine').value,
+          note: document.getElementById('shift-note').value,
+          dist: document.getElementById('shift-distribute').checked
+        };
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      } catch {}
+    }
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d.date) document.getElementById('shift-date').value = d.date;
+        if (d.hours) document.getElementById('shift-hours').value = d.hours;
+        if (d.bonus) document.getElementById('shift-bonus').value = d.bonus;
+        if (d.fine) document.getElementById('shift-fine').value = d.fine;
+        if (d.note) document.getElementById('shift-note').value = d.note;
+        if (typeof d.dist === 'boolean') document.getElementById('shift-distribute').checked = d.dist;
+      } catch {}
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        ['dash', 'add', 'history', 'settings'].forEach(t =>
+          document.getElementById('tab-' + t).classList.toggle('hidden', t !== btn.dataset.tab));
+        if (btn.dataset.tab === 'dash') renderDashboard();
+        if (btn.dataset.tab === 'history') renderHistory();
+        if (btn.dataset.tab === 'settings') renderSettings();
+      });
+    });
+
+    document.getElementById('currency-switch').addEventListener('click', e => {
+      const btn = e.target.closest('button'); if (!btn) return;
+      state.displayCurrency = btn.dataset.cur;
+      saveState(); renderDashboard(); renderHistory();
+    });
+    document.getElementById('period-switch').addEventListener('click', e => {
+      const btn = e.target.closest('button'); if (!btn) return;
+      state.period = btn.dataset.p;
+      saveState(); renderDashboard();
+    });
+
+    document.querySelectorAll('.chip[data-h]').forEach(ch => {
+      ch.addEventListener('click', () => {
+        document.getElementById('shift-hours').value = ch.dataset.h;
+        updatePreview(); saveDraft();
+      });
+    });
+    ['shift-date', 'shift-hours', 'shift-bonus', 'shift-fine', 'shift-note', 'shift-distribute'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => { updatePreview(); saveDraft(); });
+    });
+
+    document.getElementById('shift-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const date = document.getElementById('shift-date').value;
+      const hours = Math.round(num(document.getElementById('shift-hours').value));
+      const bonus = Math.round(num(document.getElementById('shift-bonus').value));
+      const fine = Math.round(num(document.getElementById('shift-fine').value));
+      const note = document.getElementById('shift-note').value.trim();
+      const dist = document.getElementById('shift-distribute').checked;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || hours <= 0)
+        return showToast('Укажите дату и целые часы', 'error');
+
+      const pctSum = state.accounts.reduce((s, a) => s + num(a.percent), 0);
+      if (dist && Math.abs(pctSum - 100) > 0.001)
+        return showToast('Сумма процентов должна быть 100%', 'error');
+
+      const base = Math.round(hours * state.rate);
+      const total = Math.round(base + bonus - fine);
+      const distributions = dist ? split(total, state.accounts.map(a => [a.id, num(a.percent)])) : {};
+      const newShift = { id: 'sh_' + Date.now(), date, hours, rate: state.rate, base, bonus, fine, total, note, distributions };
+      state.shifts.push(newShift);
+      state.shifts.sort((a, b) => b.date.localeCompare(a.date));
+      if (!saveState()) {
+        state.shifts = state.shifts.filter(s => s !== newShift);
+        return;
+      }
+      try { localStorage.removeItem(DRAFT_KEY); } catch {}
+      e.target.reset();
+      document.getElementById('shift-date').value = todayISO();
+      document.getElementById('shift-distribute').checked = true;
+      updatePreview(); renderDashboard(); renderHistory();
+      showToast('Смена сохранена');
+    });
+
+    document.getElementById('history-list').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-del]'); if (!btn) return;
+      openConfirm('Удалить смену?', 'Запись и её распределение будут удалены.', () => {
+        state.shifts = state.shifts.filter(s => s.id !== btn.dataset.del);
+        if (saveState()) { renderHistory(); renderDashboard(); showToast('Удалено'); }
+      });
+    });
+
+    document.getElementById('btn-save-rates').addEventListener('click', () => {
+      const r = num(document.getElementById('set-rate').value);
+      const usd = num(document.getElementById('set-usd').value);
+      const eur = num(document.getElementById('set-eur').value);
+      if (r <= 0 || usd <= 0 || eur <= 0) return showToast('Значения должны быть > 0', 'error');
+      state.rate = r; state.fx = { USD: usd, EUR: eur };
+      if (saveState()) { renderDashboard(); showToast('Ставка и курсы обновлены'); }
+    });
+
+    document.getElementById('btn-add-acc').addEventListener('click', () => {
+      state.accounts.push({ id: 'acc_' + Date.now(), name: 'Новый счёт', percent: 0, goal: 0, balanceAdjust: 0 });
+      renderSettings();
+    });
+    document.getElementById('accounts-editor').addEventListener('click', e => {
+      const btn = e.target.closest('.acc-del'); if (!btn) return;
+      if (Math.abs(computeBalances()[btn.dataset.id] || 0) >= 1)
+        return showToast('Сначала обнулите баланс счёта', 'error');
+      openConfirm('Удалить счёт?', 'Счёт будет удалён из списка.', () => {
+        state.accounts = state.accounts.filter(a => a.id !== btn.dataset.id);
+        if (saveState()) { renderSettings(); renderDashboard(); }
+      });
+    });
+    document.getElementById('btn-save-accs').addEventListener('click', () => {
+      const next = structuredClone(state.accounts);
+      document.querySelectorAll('#accounts-editor input').forEach(inp => {
+        const i = Number(inp.dataset.accI), f = inp.dataset.f;
+        if (!next[i]) return;
+        next[i][f] = f === 'name' ? inp.value.trim().slice(0, 60) || 'Счёт' : Math.max(0, num(inp.value));
+      });
+      state.accounts = next;
+      if (saveState()) { renderSettings(); renderDashboard(); showToast('Счета сохранены'); }
+    });
+
+    document.getElementById('btn-add-adj').addEventListener('click', () => {
+      const accId = document.getElementById('adj-acc').value;
+      const amount = Math.round(num(document.getElementById('adj-amount').value));
+      const note = document.getElementById('adj-note').value.trim();
+      const acc = state.accounts.find(a => a.id === accId);
+      if (!acc || amount === 0) return showToast('Выберите счёт и сумму', 'error');
+      acc.balanceAdjust = num(acc.balanceAdjust) + amount;
+      (state.ops ||= []).push({ date: todayISO(), accId, amount, note });
+      if (saveState()) {
+        document.getElementById('adj-amount').value = '';
+        document.getElementById('adj-note').value = '';
+        renderDashboard(); showToast('Операция проведена');
+      }
+    });
+
+    document.getElementById('btn-exp-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `work_tracker_${todayISO()}.json`;
+      a.click();
+    });
+    document.getElementById('btn-exp-csv').addEventListener('click', () => {
+      const cell = v => {
+        let s = typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? '');
+        if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return `"${s.replace(/"/g, '""')}"`;
+      };
+      const head = ['Дата', 'Выплата', 'Часы', 'Ставка', 'База', 'Бонус', 'Штраф', 'Итого', 'Заметка'].map(cell).join(';');
+      const rows = state.shifts.map(s => [
+        s.date, getPayoutInfo(s.date).key, s.hours, s.rate, s.base, s.bonus, s.fine, s.total, s.note
+      ].map(cell).join(';'));
+      const blob = new Blob(['\uFEFF' + [head, ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `work_tracker_${todayISO()}.csv`;
+      a.click();
+    });
+    document.getElementById('imp-json').addEventListener('change', e => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const next = normalize(JSON.parse(ev.target.result));
+          openConfirm('Заменить данные?', `Смен в файле: ${next.shifts.length}`, () => {
+            const prev = state; state = next;
+            if (!saveState()) { state = prev; return; }
+            renderDashboard(); renderSettings(); renderHistory(); showToast('Импортировано');
+          });
+        } catch (err) {
+          showToast('Ошибка файла: ' + err.message, 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      openConfirm('Сбросить все данные?', 'Это очистит смены и вернёт настройки по умолчанию.', () => {
+        state = structuredClone(defaultState);
+        if (saveState()) { renderDashboard(); renderSettings(); renderHistory(); showToast('Сброшено'); }
+      });
+    });
+
+    document.getElementById('modal-cancel').addEventListener('click', () => {
+      document.getElementById('modal-bg').classList.add('hidden'); modalCb = null;
+    });
+    document.getElementById('modal-ok').addEventListener('click', () => {
+      document.getElementById('modal-bg').classList.add('hidden');
+      if (modalCb) { modalCb(); modalCb = null; }
+    });
+
+    window.addEventListener('storage', e => { if (e.key === STORAGE_KEY) location.reload(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      if (!document.getElementById('shift-hours').value) document.getElementById('shift-date').value = todayISO();
+      renderDashboard();
+    });
+
+    document.getElementById('shift-date').value = todayISO();
+    loadDraft();
+    updatePreview();
+    renderDashboard();
+    if (loadFailed) showToast('Данные повреждены или хранилище недоступно', 'error');
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
