@@ -299,10 +299,11 @@
             <input type="number" id="set-eur" min="0.01" step="0.01" inputmode="decimal">
           </div>
         </div>
-        <div style="margin-top:12px;">
+        <div class="row" style="margin-top:12px; justify-content:flex-start;">
           <button type="button" class="btn" id="btn-save-rates">Сохранить ставку и курс</button>
+          <button type="button" class="btn btn-sec" id="btn-sync-nbu">Обновить по НБУ</button>
         </div>
-        <div class="sub" style="margin-top:8px;">Новые смены используют новую ставку; старые смены сохраняют свою ставку.</div>
+        <div class="sub" style="margin-top:8px;" id="nbu-status">Курсы USD/EUR автоматически обновляются по API НБУ при запуске. Новые смены используют новую ставку; старые сохраняют свою.</div>
       </div>
 
       <div class="card">
@@ -527,6 +528,35 @@
       document.getElementById('modal-text').textContent = text;
       modalCb = cb;
       document.getElementById('modal-bg').classList.remove('hidden');
+    }
+
+    async function syncNbuRates(manual = false) {
+      const infoEl = document.getElementById('nbu-status');
+      if (!navigator.onLine) {
+        if (manual) showToast('Нет интернета — используется сохранённый курс', 'error');
+        return;
+      }
+      if (manual) showToast('Загрузка курса НБУ...');
+      try {
+        const res = await fetch('https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const list = await res.json();
+        const usd = list.find(x => x.cc === 'USD')?.rate;
+        const eur = list.find(x => x.cc === 'EUR')?.rate;
+        if (usd > 0 && eur > 0) {
+          state.fx.USD = Math.round(usd * 100) / 100;
+          state.fx.EUR = Math.round(eur * 100) / 100;
+          saveState();
+          renderDashboard();
+          if (!document.getElementById('tab-history').classList.contains('hidden')) renderHistory();
+          if (!document.getElementById('tab-settings').classList.contains('hidden')) renderSettings();
+          const t = new Date().toLocaleTimeString('ru-RU');
+          if (infoEl) infoEl.textContent = `Курс НБУ обновлён в ${t}: USD ${state.fx.USD} ₴, EUR ${state.fx.EUR} ₴.`;
+          if (manual) showToast('Курс НБУ обновлён');
+        }
+      } catch {
+        if (manual) showToast('Не удалось загрузить курс НБУ', 'error');
+      }
     }
 
     function computeBalances() {
@@ -784,6 +814,7 @@
       state.rate = r; state.fx = { USD: usd, EUR: eur };
       if (saveState()) { renderDashboard(); showToast('Ставка и курсы обновлены'); }
     });
+    document.getElementById('btn-sync-nbu').addEventListener('click', () => syncNbuRates(true));
 
     document.getElementById('btn-add-acc').addEventListener('click', () => {
       state.accounts.push({ id: 'acc_' + Date.now(), name: 'Новый счёт', percent: 0, goal: 0, balanceAdjust: 0 });
@@ -885,12 +916,14 @@
       if (document.hidden) return;
       if (!document.getElementById('shift-hours').value) document.getElementById('shift-date').value = todayISO();
       renderDashboard();
+      syncNbuRates(false);
     });
 
     document.getElementById('shift-date').value = todayISO();
     loadDraft();
     updatePreview();
     renderDashboard();
+    syncNbuRates(false);
     if (loadFailed) showToast('Данные повреждены или хранилище недоступно', 'error');
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(() => {});

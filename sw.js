@@ -1,4 +1,4 @@
-const CACHE = 'work-tracker-v1';
+const CACHE = 'work-tracker-v2';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', e => {
@@ -17,6 +17,10 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  if (e.request.url.includes('bank.gov.ua')) {
+    e.respondWith(fetch(e.request));
+    return;
+  }
   e.respondWith(
     caches.match(e.request).then(res => res || fetch(e.request).then(net => {
       const copy = net.clone();
