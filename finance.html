@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#090d16">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Финансы">
+  <title>Финансы</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #121826;
+      --surface-2: #1a2235;
+      --border: #242f49;
+      --text: #f8fafc;
+      --muted: #8b9bb4;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --radius: 18px;
+      --nav-h: 68px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      line-height: 1.4;
+      overflow-x: hidden;
+    }
+    .hidden { display: none !important; }
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 14px 16px calc(var(--nav-h) + 28px);
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .topbar-left { display: flex; flex-direction: column; gap: 2px; }
+    .topbar-title { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      color: var(--green);
+      font-weight: 600;
+    }
+    .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+    .cur-seg {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 2px;
+    }
+    .cur-seg button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .cur-seg button.active { background: var(--accent); color: #090d16; }
+    .icon-link {
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: flex; align-items: center; justify-content: center;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+
+    /* Balance Card */
+    .hero-card {
+      background: linear-gradient(145deg, #162038 0%, #0f1626 100%);
+      border: 1px solid #283655;
+      border-radius: 22px;
+      padding: 20px;
+      margin-bottom: 14px;
+    }
+    .hero-label { font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+    .hero-amount { font-size: 2.15rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 14px; }
+    .hero-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .action-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 10px 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .action-btn.primary { background: var(--accent); color: #090d16; border-color: var(--accent); }
+    .action-btn span.ico { font-size: 1.1rem; line-height: 1; }
+
+    /* Section */
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 18px 0 10px;
+    }
+    .sec-title { font-size: 0.98rem; font-weight: 700; }
+    .sec-link {
+      background: none; border: none; color: var(--accent);
+      font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+
+    /* Accounts grid */
+    .acc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .acc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .acc-name { font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+    .acc-pct {
+      font-size: 0.68rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .acc-bal { font-size: 1.15rem; font-weight: 700; margin-top: 6px; }
+
+    /* Goals */
+    .goal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .goal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .goal-name { font-weight: 700; font-size: 0.95rem; }
+    .goal-pct { font-size: 0.8rem; font-weight: 700; color: var(--accent); }
+    .progress-track {
+      width: 100%; height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #60a5fa);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .goal-meta { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); }
+    .goal-btns { display: flex; gap: 6px; margin-top: 10px; }
+    .mini-btn {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 10px; border-radius: 9px; font-size: 0.76rem; font-weight: 600; cursor: pointer;
+    }
+    .mini-btn.danger { color: #fca5a5; border-color: rgba(239,68,68,0.3); }
+
+    /* Transactions */
+    .tx-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .tx-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .tx-ico {
+      width: 36px; height: 36px; border-radius: 11px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.95rem; flex-shrink: 0;
+    }
+    .tx-ico.in { background: var(--green-soft); color: var(--green); }
+    .tx-ico.out { background: var(--red-soft); color: var(--red); }
+    .tx-ico.tr { background: var(--accent-soft); color: var(--accent); }
+    .tx-info { min-width: 0; }
+    .tx-title { font-size: 0.9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tx-sub { font-size: 0.75rem; color: var(--muted); }
+    .tx-amt { font-weight: 700; font-size: 0.92rem; white-space: nowrap; }
+    .tx-amt.in { color: var(--green); }
+    .tx-amt.out { color: var(--red); }
+    .tx-amt.tr { color: var(--accent); }
+
+    /* Analytics bars */
+    .stat-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;
+    }
+    .stat-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px;
+    }
+    .stat-lbl { font-size: 0.76rem; color: var(--muted); }
+    .stat-num { font-size: 1.2rem; font-weight: 800; margin-top: 4px; }
+    .bar-row { margin-bottom: 10px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 4px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      height: var(--nav-h);
+      background: rgba(15, 22, 38, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding-bottom: env(safe-area-inset-bottom);
+      z-index: 50;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 0.68rem; font-weight: 600; cursor: pointer; padding: 6px 12px;
+    }
+    .nav-btn .ni { font-size: 1.2rem; line-height: 1; }
+    .nav-btn.active { color: var(--accent); }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex; align-items: flex-end; justify-content: center;
+      z-index: 100;
+    }
+    .modal {
+      background: var(--surface);
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      border-top: 1px solid var(--border);
+      width: 100%; max-width: 520px;
+      padding: 20px 18px 28px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h3 { font-size: 1.1rem; margin-bottom: 14px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin: 10px 0 4px; }
+    input, select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 16px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .btn {
+      width: 100%;
+      background: var(--accent);
+      color: #090d16;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 14px;
+    }
+    .btn-sec { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .row { display: flex; gap: 8px; }
+    .toast {
+      position: fixed; left: 50%; top: 18px; transform: translateX(-50%);
+      background: #1e293b; color: var(--text); border: 1px solid var(--border);
+      padding: 9px 15px; border-radius: 12px; font-size: 0.85rem; z-index: 200;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .empty { text-align: center; color: var(--muted); font-size: 0.86rem; padding: 20px 10px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-title">Финансы</div>
+        <div class="sync-badge"><span class="sync-dot"></span><span id="sync-text">Синхронизировано со сменами</span></div>
+      </div>
+      <div class="topbar-right">
+        <div class="cur-seg" id="cur-seg">
+          <button type="button" data-cur="UAH" class="active">₴</button>
+          <button type="button" data-cur="USD">$</button>
+          <button type="button" data-cur="EUR">€</button>
+        </div>
+        <a href="index.html" class="icon-link" title="Открыть учёт смен">⏱</a>
+      </div>
+    </header>
+
+    <!-- HOME -->
+    <section id="view-home">
+      <div class="hero-card">
+        <div class="hero-label">Общий баланс</div>
+        <div class="hero-amount" id="total-balance">0 ₴</div>
+        <div class="hero-actions">
+          <button type="button" class="action-btn primary" onclick="openTxModal('expense')">
+            <span class="ico">−</span>Расход
+          </button>
+          <button type="button" class="action-btn" onclick="openTxModal('income')">
+            <span class="ico">+</span>Доход
+          </button>
+          <button type="button" class="action-btn" onclick="openTransferModal()">
+            <span class="ico">⇄</span>Перевод
+          </button>
+        </div>
+      </div>
+
+      <div class="sec-head">
+        <div class="sec-title">Счета</div>
+        <button type="button" class="sec-link" onclick="switchView('accounts')">Управлять</button>
+      </div>
+      <div class="acc-grid" id="home-accounts"></div>
+
+      <div class="sec-head">
+        <div class="sec-title">Цели</div>
+        <button type="button" class="sec-link" onclick="openGoalModal()">+ Цель</button>
+      </div>
+      <div id="home-goals"></div>
+
+      <div class="sec-head">
+        <div class="sec-title">Последние операции</div>
+        <button type="button" class="sec-link" onclick="switchView('history')">Все</button>
+      </div>
+      <div id="home-txs"></div>
+    </section>
+
+    <!-- GOALS -->
+    <section id="view-goals" class="hidden">
+      <div class="sec-head" style="margin-top:0;">
+        <div class="sec-title" style="font-size:1.1rem;">Мои цели</div>
+        <button type="button" class="mini-btn" onclick="openGoalModal()">+ Новая цель</button>
+      </div>
+      <div id="all-goals"></div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="view-history" class="hidden">
+      <div class="sec-head" style="margin-top:0;">
+        <div class="sec-title" style="font-size:1.1rem;">Все операции</div>
+        <button type="button" class="mini-btn" onclick="openTxModal('expense')">+ Запись</button>
+      </div>
+      <div id="all-txs"></div>
+    </section>
+
+    <!-- ANALYTICS -->
+    <section id="view-analytics" class="hidden">
+      <div class="sec-head" style="margin-top:0;">
+        <div class="sec-title" style="font-size:1.1rem;">Аналитика (текущий месяц)</div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-box">
+          <div class="stat-lbl">Доходы</div>
+          <div class="stat-num" style="color:var(--green);" id="an-inc">0 ₴</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-lbl">Расходы</div>
+          <div class="stat-num" style="color:var(--red);" id="an-exp">0 ₴</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="sec-title" style="margin-bottom:10px;">Расходы по категориям</div>
+        <div id="an-cats"></div>
+      </div>
+      <div class="card">
+        <div class="sec-title" style="margin-bottom:8px;">Курсы валют (НБУ)</div>
+        <div class="tx-sub" id="an-fx" style="font-size:0.86rem;">Загрузка...</div>
+        <button type="button" class="btn btn-sec" onclick="syncNbu(true)">Обновить курс НБУ</button>
+      </div>
+    </section>
+
+    <!-- ACCOUNTS -->
+    <section id="view-accounts" class="hidden">
+      <div class="sec-head" style="margin-top:0;">
+        <div class="sec-title" style="font-size:1.1rem;">Счета и синхронизация</div>
+      </div>
+      <div id="acc-list-full"></div>
+      <div class="card">
+        <div class="sec-title" style="margin-bottom:6px;">Связь с трекером смен</div>
+        <div class="tx-sub" style="margin-bottom:10px;">
+          Оба приложения используют общий <code>localStorage</code>. Любая новая смена из <code>index.html</code> автоматически попадает сюда в счета и историю.
+        </div>
+        <a href="index.html" class="btn" style="display:block;text-align:center;text-decoration:none;">Перейти в учёт смен</a>
+      </div>
+    </section>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-v="home" onclick="switchView('home')"><span class="ni">🏠</span>Главная</button>
+    <button type="button" class="nav-btn" data-v="goals" onclick="switchView('goals')"><span class="ni">🎯</span>Цели</button>
+    <button type="button" class="nav-btn" data-v="history" onclick="switchView('history')"><span class="ni">📄</span>История</button>
+    <button type="button" class="nav-btn" data-v="analytics" onclick="switchView('analytics')"><span class="ni">📊</span>Аналитика</button>
+    <button type="button" class="nav-btn" data-v="accounts" onclick="switchView('accounts')"><span class="ni">💳</span>Счета</button>
+  </nav>
+
+  <!-- MODAL -->
+  <div id="modal-bg" class="modal-bg hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal" id="modal-body"></div>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const WORK_KEY = 'work_tracker_v2';
+    const FIN_KEY = 'finance_companion_v1';
+
+    function num(v, d = 0) { const n = Number(v); return Number.isFinite(n) ? n : d; }
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function loadWork() {
+      try {
+        const raw = localStorage.getItem(WORK_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.accounts)) return parsed;
+        }
+      } catch {}
+      return {
+        rate: 150,
+        fx: { USD: 41.5, EUR: 45.0 },
+        displayCurrency: 'UAH',
+        accounts: [
+          { id: 'save18', name: 'Накопления к 18', percent: 50, goal: 0, balanceAdjust: 0 },
+          { id: 'main', name: 'Основной', percent: 50, goal: 0, balanceAdjust: 0 }
+        ],
+        shifts: [],
+        ops: []
+      };
+    }
+
+    function loadFin() {
+      try {
+        const raw = localStorage.getItem(FIN_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          return {
+            goals: Array.isArray(p.goals) ? p.goals : [],
+            txs: Array.isArray(p.txs) ? p.txs : []
+          };
+        }
+      } catch {}
+      return {
+        goals: [
+          { id: 'g_pixel', name: 'Google Pixel 10 Pro', target: 45000, saved: 0 },
+          { id: 'g_ps5', name: 'PlayStation 5', target: 22000, saved: 0 }
+        ],
+        txs: []
+      };
+    }
+
+    let work = loadWork();
+    let fin = loadFin();
+    let cur = work.displayCurrency || 'UAH';
+
+    function saveWork() {
+      try { localStorage.setItem(WORK_KEY, JSON.stringify(work)); } catch {}
+    }
+    function saveFin() {
+      try { localStorage.setItem(FIN_KEY, JSON.stringify(fin)); } catch {}
+    }
+
+    function fmt(uah) {
+      const usd = work.fx?.USD || 41.5;
+      const eur = work.fx?.EUR || 45.0;
+      if (cur === 'USD') return `${(uah / usd).toFixed(2)} $`;
+      if (cur === 'EUR') return `${(uah / eur).toFixed(2)} €`;
+      return `${Math.round(uah).toLocaleString('ru-RU')} ₴`;
+    }
+
+    let toastT;
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastT);
+      toastT = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function computeBalances() {
+      const map = Object.fromEntries(work.accounts.map(a => [a.id, num(a.balanceAdjust)]));
+      (work.shifts || []).forEach(s => {
+        Object.entries(s.distributions || {}).forEach(([k, v]) => {
+          if (k in map) map[k] += num(v);
+        });
+      });
+      return map;
+    }
+
+    function combinedFeed() {
+      const items = [];
+      (work.shifts || []).forEach(s => {
+        items.push({
+          id: 'shift_' + s.id,
+          date: s.date,
+          type: 'income',
+          title: `Смена (${s.hours} ч)`,
+          category: 'Работа',
+          note: s.note || '',
+          amount: num(s.total),
+          fromShift: true
+        });
+      });
+      (fin.txs || []).forEach(t => items.push(t));
+      return items.sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
+    }
+
+    function renderTxList(el, list) {
+      if (!list.length) {
+        el.innerHTML = '<div class="empty">Пока нет операций</div>';
+        return;
+      }
+      el.innerHTML = list.map(t => {
+        const isInc = t.type === 'income';
+        const isTr = t.type === 'transfer';
+        const cls = isInc ? 'in' : isTr ? 'tr' : 'out';
+        const ico = isInc ? '↓' : isTr ? '⇄' : '↑';
+        const sign = isInc ? '+' : isTr ? '' : '−';
+        return `<div class="tx-item">
+          <div class="tx-left">
+            <div class="tx-ico ${cls}">${ico}</div>
+            <div class="tx-info">
+              <div class="tx-title">${esc(t.title || t.category || 'Операция')}</div>
+              <div class="tx-sub">${esc(t.date)}${t.category ? ' · ' + esc(t.category) : ''}${t.note ? ' · ' + esc(t.note) : ''}</div>
+            </div>
+          </div>
+          <div class="tx-amt ${cls}">${sign}${esc(fmt(Math.abs(num(t.amount))))}</div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderGoalList(el, goals) {
+      if (!goals.length) {
+        el.innerHTML = '<div class="empty">Целей пока нет — добавь первую!</div>';
+        return;
+      }
+      el.innerHTML = goals.map(g => {
+        const pct = g.target > 0 ? Math.min(100, Math.round((num(g.saved) / num(g.target)) * 100)) : 0;
+        return `<div class="goal-card">
+          <div class="goal-top">
+            <span class="goal-name">${esc(g.name)}</span>
+            <span class="goal-pct">${pct}%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div class="goal-meta">
+            <span>Накоплено: ${esc(fmt(num(g.saved)))}</span>
+            <span>Цель: ${esc(fmt(num(g.target)))}</span>
+          </div>
+          <div class="goal-btns">
+            <button type="button" class="mini-btn" onclick="openTopupGoal('${esc(g.id)}')">+ Пополнить</button>
+            <button type="button" class="mini-btn danger" onclick="deleteGoal('${esc(g.id)}')">Удалить</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderAll() {
+      work = loadWork();
+      document.querySelectorAll('#cur-seg button').forEach(b => b.classList.toggle('active', b.dataset.cur === cur));
+
+      const balances = computeBalances();
+      const total = Object.values(balances).reduce((a, b) => a + b, 0);
+      document.getElementById('total-balance').textContent = fmt(total);
+
+      document.getElementById('home-accounts').innerHTML = work.accounts.map(a => `
+        <div class="acc-card">
+          <div class="acc-name"><span>${esc(a.name)}</span><span class="acc-pct">${num(a.percent)}%</span></div>
+          <div class="acc-bal">${esc(fmt(balances[a.id] || 0))}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('acc-list-full').innerHTML = work.accounts.map(a => `
+        <div class="tx-item">
+          <div>
+            <div class="tx-title">${esc(a.name)}</div>
+            <div class="tx-sub">Доля со смен: ${num(a.percent)}%</div>
+          </div>
+          <div class="tx-amt">${esc(fmt(balances[a.id] || 0))}</div>
+        </div>
+      `).join('');
+
+      renderGoalList(document.getElementById('home-goals'), fin.goals.slice(0, 3));
+      renderGoalList(document.getElementById('all-goals'), fin.goals);
+
+      const feed = combinedFeed();
+      renderTxList(document.getElementById('home-txs'), feed.slice(0, 6));
+      renderTxList(document.getElementById('all-txs'), feed);
+
+      // Analytics (current month)
+      const ym = todayISO().slice(0, 7);
+      let inc = 0, exp = 0;
+      const cats = {};
+      feed.filter(t => (t.date || '').startsWith(ym)).forEach(t => {
+        if (t.type === 'income') inc += num(t.amount);
+        if (t.type === 'expense') {
+          exp += Math.abs(num(t.amount));
+          const c = t.category || 'Другое';
+          cats[c] = (cats[c] || 0) + Math.abs(num(t.amount));
+        }
+      });
+      document.getElementById('an-inc').textContent = fmt(inc);
+      document.getElementById('an-exp').textContent = fmt(exp);
+      const catEl = document.getElementById('an-cats');
+      const entries = Object.entries(cats).sort((a, b) => b[1] - a[1]);
+      catEl.innerHTML = entries.length ? entries.map(([c, v]) => {
+        const p = exp > 0 ? Math.round(v / exp * 100) : 0;
+        return `<div class="bar-row">
+          <div class="bar-head"><span>${esc(c)}</span><span>${esc(fmt(v))} (${p}%)</span></div>
+          <div class="progress-track"><div class="progress-fill" style="width:${p}%;background:var(--red);"></div></div>
+        </div>`;
+      }).join('') : '<div class="empty">В этом месяце пока нет расходов</div>';
+
+      document.getElementById('an-fx').textContent = `USD: ${work.fx?.USD || 41.5} ₴ · EUR: ${work.fx?.EUR || 45.0} ₴`;
+    }
+
+    function switchView(v) {
+      document.querySelectorAll('section[id^="view-"]').forEach(s => s.classList.add('hidden'));
+      document.getElementById('view-' + v).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.v === v));
+      renderAll();
+    }
+
+    function closeModal() { document.getElementById('modal-bg').classList.add('hidden'); }
+
+    function openTxModal(type) {
+      const accOpts = work.accounts.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+      const cats = type === 'income'
+        ? ['Подработка', 'Подарок', 'Кэшбэк', 'Другое']
+        : ['Еда', 'Транспорт', 'Одежда', 'Спорт', 'Подписки', 'Развлечения', 'Другое'];
+      document.getElementById('modal-body').innerHTML = `
+        <h3>${type === 'income' ? 'Новый доход' : 'Новый расход'}</h3>
+        <label>Сумма (₴)</label>
+        <input type="number" id="m-amt" inputmode="decimal" min="1" placeholder="250">
+        <label>Счёт</label>
+        <select id="m-acc">${accOpts}</select>
+        <label>Категория</label>
+        <select id="m-cat">${cats.map(c => `<option>${c}</option>`).join('')}</select>
+        <label>Комментарий</label>
+        <input type="text" id="m-note" placeholder="Необязательно">
+        <label>Дата</label>
+        <input type="date" id="m-date" value="${todayISO()}">
+        <div class="row">
+          <button type="button" class="btn btn-sec" onclick="closeModal()">Отмена</button>
+          <button type="button" class="btn" onclick="submitTx('${type}')">Сохранить</button>
+        </div>
+      `;
+      document.getElementById('modal-bg').classList.remove('hidden');
+    }
+
+    function submitTx(type) {
+      const amount = Math.round(num(document.getElementById('m-amt').value));
+      const accId = document.getElementById('m-acc').value;
+      const category = document.getElementById('m-cat').value;
+      const note = document.getElementById('m-note').value.trim();
+      const date = document.getElementById('m-date').value || todayISO();
+      if (amount <= 0) return toast('Введите сумму > 0');
+
+      const acc = work.accounts.find(a => a.id === accId);
+      if (acc) {
+        acc.balanceAdjust = num(acc.balanceAdjust) + (type === 'income' ? amount : -amount);
+        saveWork();
+      }
+      fin.txs.push({
+        id: 'tx_' + Date.now(),
+        date, type, category, title: note || category, note: acc ? acc.name : '', amount
+      });
+      saveFin();
+      closeModal();
+      renderAll();
+      toast(type === 'income' ? 'Доход добавлен' : 'Расход записан');
+    }
+
+    function openTransferModal() {
+      const accOpts = work.accounts.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+      document.getElementById('modal-body').innerHTML = `
+        <h3>Перевод между счетами</h3>
+        <label>Откуда</label>
+        <select id="m-from">${accOpts}</select>
+        <label>Куда</label>
+        <select id="m-to">${accOpts}</select>
+        <label>Сумма (₴)</label>
+        <input type="number" id="m-amt" inputmode="decimal" min="1" placeholder="500">
+        <div class="row">
+          <button type="button" class="btn btn-sec" onclick="closeModal()">Отмена</button>
+          <button type="button" class="btn" onclick="submitTransfer()">Перевести</button>
+        </div>
+      `;
+      if (work.accounts.length > 1) document.getElementById('m-to').selectedIndex = 1;
+      document.getElementById('modal-bg').classList.remove('hidden');
+    }
+
+    function submitTransfer() {
+      const fromId = document.getElementById('m-from').value;
+      const toId = document.getElementById('m-to').value;
+      const amount = Math.round(num(document.getElementById('m-amt').value));
+      if (fromId === toId || amount <= 0) return toast('Проверьте счета и сумму');
+      const from = work.accounts.find(a => a.id === fromId);
+      const to = work.accounts.find(a => a.id === toId);
+      if (!from || !to) return;
+      from.balanceAdjust = num(from.balanceAdjust) - amount;
+      to.balanceAdjust = num(to.balanceAdjust) + amount;
+      saveWork();
+      fin.txs.push({
+        id: 'tr_' + Date.now(),
+        date: todayISO(),
+        type: 'transfer',
+        category: 'Перевод',
+        title: `${from.name} → ${to.name}`,
+        note: '',
+        amount
+      });
+      saveFin();
+      closeModal();
+      renderAll();
+      toast('Перевод выполнен');
+    }
+
+    function openGoalModal() {
+      document.getElementById('modal-body').innerHTML = `
+        <h3>Новая цель</h3>
+        <label>Название</label>
+        <input type="text" id="g-name" placeholder="Например: Наушники">
+        <label>Нужная сумма (₴)</label>
+        <input type="number" id="g-target" inputmode="numeric" min="1" placeholder="5000">
+        <label>Уже накоплено (₴)</label>
+        <input type="number" id="g-saved" inputmode="numeric" min="0" value="0">
+        <div class="row">
+          <button type="button" class="btn btn-sec" onclick="closeModal()">Отмена</button>
+          <button type="button" class="btn" onclick="submitGoal()">Создать</button>
+        </div>
+      `;
+      document.getElementById('modal-bg').classList.remove('hidden');
+    }
+
+    function submitGoal() {
+      const name = document.getElementById('g-name').value.trim();
+      const target = Math.round(num(document.getElementById('g-target').value));
+      const saved = Math.round(num(document.getElementById('g-saved').value));
+      if (!name || target <= 0) return toast('Укажите название и сумму');
+      fin.goals.push({ id: 'g_' + Date.now(), name, target, saved });
+      saveFin();
+      closeModal();
+      renderAll();
+      toast('Цель создана');
+    }
+
+    function openTopupGoal(id) {
+      const g = fin.goals.find(x => x.id === id);
+      if (!g) return;
+      document.getElementById('modal-body').innerHTML = `
+        <h3>Пополнить «${esc(g.name)}»</h3>
+        <label>Сумма (₴)</label>
+        <input type="number" id="gt-amt" inputmode="numeric" min="1" placeholder="500">
+        <div class="row">
+          <button type="button" class="btn btn-sec" onclick="closeModal()">Отмена</button>
+          <button type="button" class="btn" onclick="submitTopupGoal('${esc(g.id)}')">Пополнить</button>
+        </div>
+      `;
+      document.getElementById('modal-bg').classList.remove('hidden');
+    }
+
+    function submitTopupGoal(id) {
+      const amount = Math.round(num(document.getElementById('gt-amt').value));
+      const g = fin.goals.find(x => x.id === id);
+      if (!g || amount <= 0) return toast('Введите сумму');
+      g.saved = num(g.saved) + amount;
+      saveFin();
+      fin.txs.push({
+        id: 'gt_' + Date.now(),
+        date: todayISO(),
+        type: 'transfer',
+        category: 'Цель',
+        title: `В цель: ${g.name}`,
+        note: '',
+        amount
+      });
+      saveFin();
+      closeModal();
+      renderAll();
+      toast('Цель пополнена');
+    }
+
+    function deleteGoal(id) {
+      fin.goals = fin.goals.filter(g => g.id !== id);
+      saveFin();
+      renderAll();
+      toast('Цель удалена');
+    }
+
+    async function syncNbu(manual = false) {
+      if (!navigator.onLine) {
+        if (manual) toast('Нет интернета');
+        return;
+      }
+      try {
+        const res = await fetch('https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json', { cache: 'no-store' });
+        if (!res.ok) return;
+        const list = await res.json();
+        const usd = list.find(x => x.cc === 'USD')?.rate;
+        const eur = list.find(x => x.cc === 'EUR')?.rate;
+        if (usd > 0 && eur > 0) {
+          work.fx = { USD: Math.round(usd * 100) / 100, EUR: Math.round(eur * 100) / 100 };
+          saveWork();
+          renderAll();
+          if (manual) toast('Курс НБУ обновлён');
+        }
+      } catch {}
+    }
+
+    document.getElementById('cur-seg').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      cur = b.dataset.cur;
+      work.displayCurrency = cur;
+      saveWork();
+      renderAll();
+    });
+
+    window.addEventListener('storage', () => renderAll());
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) renderAll();
+    });
+
+    renderAll();
+    syncNbu(false);
+  </script>
+</body>
+</html>
